@@ -1,92 +1,92 @@
-# Smart Attendance System Using Facial Recognition
+# Smart Attendance System
 
-## 📖 Project Overview
+A Streamlit application that marks attendance from photographs: it detects faces with MTCNN, matches them against registered people using FaceNet embeddings, and writes the result to Excel with PDF export.
 
-The **Smart Attendance System** automates attendance marking using **Facial Recognition**. Students' faces are detected from uploaded images, and attendance is recorded in Excel and PDF formats. This system reduces manual errors and saves time.
+![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-UI-FF4B4B?logo=streamlit&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-FaceNet-EE4C2C?logo=pytorch&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-images-5C3EE8?logo=opencv&logoColor=white)
 
-### Key Features
-- Automatic attendance marking from images.
-- Face recognition using **Facenet (MTCNN + InceptionResnetV1)**.
-- Attendance records saved in Excel and downloadable as PDF.
-- Streamlit web interface for easy interaction.
-- Temporary image handling and training of new models.
+## Features
 
----
+- Upload one or more group or individual photos (JPG, PNG) and mark everyone recognised
+- Face detection with MTCNN and 512-dimensional embeddings from InceptionResnetV1 pretrained on VGGFace2
+- Dated Excel attendance sheet with enrolment number, name, date and time
+- PDF download of any saved sheet
+- Uses a GPU automatically when one is available
 
-## ⚙️ Tech Stack
+## Architecture
 
-- **Backend & Interface**: Python, Streamlit  
-- **Machine Learning**: PyTorch, Facenet-PyTorch  
-- **Image Processing**: OpenCV, PIL  
-- **Data Handling**: Pandas, NumPy  
-- **PDF Generation**: ReportLab, FPDF  
+```mermaid
+flowchart LR
+    R[("registered_faces/")] --> E["Embed registered faces<br/>at startup"]
+    U["Uploaded photos"] --> D["MTCNN detection"]
+    D --> F["FaceNet embedding"]
+    E --> M{"Nearest neighbour<br/>L2 distance below 1.0?"}
+    F --> M
+    M -->|yes| X["Attendance/attendance_DD-MM-YYYY.xlsx"]
+    M -->|no| N["Ignored as unknown"]
+    X --> P["PDF export"]
+```
 
----
+No model is trained on your data. Recognition compares each detected face with the embeddings of the registered photos.
 
-## 🔧 Installation & Setup
+## Installation
 
-### Prerequisites:
-- Python 3.8+
-- Pip
+```bash
+git clone https://github.com/pradeep02712/smart_attendance_system.git
+cd smart_attendance_system
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install streamlit facenet-pytorch torch opencv-python numpy pandas openpyxl pillow pyyaml reportlab fpdf
+```
 
-### Steps to Run Locally:
+The pretrained FaceNet weights are downloaded on first run.
 
-1. **Clone the repository**:
-    ```bash
-    git clone https://github.com/pradeep02712/smart_attendance_system.git
-    cd smart-attendance-system
-    ```
+## Usage
 
-2. **Create and activate a virtual environment**:
-    ```bash
-    python -m venv venv
-    ```
-    - On Windows:
-      ```bash
-      venv\Scripts\activate
-      ```
-    - On macOS/Linux:
-      ```bash
-      source venv/bin/activate
-      ```
+1. Register people before starting the app, one folder per person named `EnrolmentNumber_Name`:
 
-3. **Install dependencies**:
-    ```bash
-    pip install -r requirements.txt
-    ```
+   ```text
+   registered_faces/
+   ├── 101_Asha/
+   │   ├── front.jpg
+   │   └── side.jpg
+   └── 102_Ravi/
+       └── front.jpg
+   ```
 
-4. **Run the Streamlit app**:
-    ```bash
-    streamlit run streamlit_app.py
-    ```
+   Use photos that contain exactly one face.
 
-5. **Access the app**:
-    Open your browser at `http://localhost:8501`.
+2. Start the app and open `http://localhost:8501`.
 
----
+   ```bash
+   streamlit run streamlit_app.py
+   ```
 
-## 📸 Usage
+3. **Mark Attendance**: upload photos and confirm.
+4. **Download Attendance PDF**: choose a sheet and download it.
 
-### **Train Model**
-- Upload or place images of registered students in `registered_faces/`.
-- Go to **"Train Model"** in the sidebar and click **"Train Now"** to update embeddings.
+**Train Model** in the sidebar checks that a face can be detected in every registered photo and reports the result in the terminal.
 
-### **Mark Attendance**
-- Upload student images via **"Mark Attendance"**.
-- Click **"Mark Attendance"** to detect faces and save attendance.
-- Temporary images are cleared using **"Clear Uploaded Images"**.
+## Project layout
 
-### **Download Attendance PDF**
-- Go to **"Download Attendance PDF"**.
-- Select the Excel attendance file and download it as a PDF.
+| File | Role |
+|---|---|
+| `streamlit_app.py` | Web interface and PDF export |
+| `attendance_system.py` | Embedding, matching and Excel output |
+| `train_model.py` | Validation pass over registered photos |
+| `train_config.yml` | Dataset path used by the validation pass |
 
----
+## Limitations
 
-## 🗂️ Folder Structure
-- registered_faces/           # Contains student face images
-- Attendance/                 # Generated Excel attendance sheets
-- reports/                    # Generated PDF reports
-- streamlitapp.py             # Main Streamlit app
-- attendance_system.py        # Face recognition & attendance logic
-- train_model.py              # Model training logic
-- train_config.yml            # Training configuration
+- The app needs at least one registered face in `registered_faces/` to start.
+- New registrations take effect after restarting the app.
+- Each run on a given day replaces that day's sheet instead of appending to it.
+- There is no liveness detection, so a printed photo can be recognised.
+
+Face images and attendance records are personal data. Obtain consent and keep them out of version control.
+
+## License
+
+Apache 2.0. See [LICENCE](LICENCE).
